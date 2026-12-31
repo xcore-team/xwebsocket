@@ -5,7 +5,7 @@ Extension XCore de gestion WebSocket multi-canal avec authentification JWT.
 ## Fonctionnalités
 
 - Canaux configurables (user, admin, broadcast, platform, …)
-- Authentification JWT obligatoire via `get_current_user` à la connexion
+- Authentification obligatoire à la connexion ; canal `admin` réservé à la permission `admin:*`
 - Broadcast par canal en parallèle avec nettoyage automatique des clients morts
 - Événements de présence (`JOIN` / `LEAVE`) émis automatiquement
 - Accès via `self.get_service("ext.websocket")` depuis n'importe quel plugin
@@ -15,7 +15,7 @@ Extension XCore de gestion WebSocket multi-canal avec authentification JWT.
 ```yaml
 services:
   extensions:
-    web_socket:
+    websocket:
       module: extensions.xwebsocket.main:WsManager
       config:
         channel:
@@ -43,13 +43,13 @@ info = await ws_manager.info()
 Dans le `on_load()` du plugin, exposer la route via XCore :
 
 ```python
-from extensions.xwebsocket.main import WsManager
+from fastapi import WebSocket
 
-ws: WsManager = self.get_service("ext.websocket")
-self.router.add_api_websocket_route(
-    "/ws/{channel}",
-    ws.ws_endpoint,
-)
+manager = self.get_service("ext.websocket")
+
+@self.app.websocket("/ws/{channel}")
+async def ws_endpoint(ws: WebSocket, channel: str):
+    await manager.ws_endpoint(ws=ws, channel=channel)
 ```
 
 ## Format des messages émis

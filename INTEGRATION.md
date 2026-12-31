@@ -5,7 +5,7 @@
 ```yaml
 services:
   extensions:
-    web_socket:
+    websocket:
       module: extensions.xwebsocket.main:WsManager
       config:
         channel:
@@ -20,16 +20,15 @@ Les noms de canaux sont libres. Un client qui tente de se connecter à un canal 
 ## 2. Exposer l'endpoint WebSocket depuis un plugin
 
 ```python
-from extensions.xwebsocket.main import WsManager
+from fastapi import WebSocket
 
 class MyPlugin(XCorePlugin):
     async def on_load(self):
-        ws: WsManager = self.get_service("ext.websocket")
+        manager = self.get_service("ext.websocket")
 
-        self.router.add_api_websocket_route(
-            "/ws/{channel}",
-            ws.ws_endpoint,
-        )
+        @self.app.websocket("/ws/{channel}")
+        async def ws_endpoint(ws: WebSocket, channel: str):
+            await manager.ws_endpoint(ws=ws, channel=channel)
 ```
 
 Le client se connecte ensuite à `ws://localhost:8000/ws/user` en passant son JWT dans le header ou le cookie (selon la config XCore).
@@ -78,10 +77,11 @@ info = await ws.info()
 { "action": "LEAVE", "userId": "42" }
 ```
 
-Les connexions anonymes (sans `sub` dans le JWT) ne génèrent pas d'événement de présence.
+Les connexions anonymes (sans `sub` dans le JWT) sont refusées (`code 4401`) depuis la version 1.1.0.
 
 ## 6. Sécurité
 
-- Chaque connexion WebSocket passe par `get_current_user` (JWT RS256).
+- Authentification obligatoire par le backend d'authentification xcore : sans utilisateur valide → `code 4401`.
+- Le canal `admin` exige la permission `admin:*` → sinon `code 4403`.
 - Un canal non déclaré dans la config → fermeture immédiate (`code 4003`).
 - Les clients morts sont détectés à chaque broadcast et retirés proprement.
