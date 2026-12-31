@@ -1,2 +1,1 @@
-fastapi>=0.110
-xcore @ git+https://github.com/traoreera/xcore.git
+# Aucune dépendance propre : xcore fournit fastapi (et starlette).
